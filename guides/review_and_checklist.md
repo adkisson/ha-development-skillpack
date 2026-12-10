@@ -22,7 +22,7 @@ artifact is not yet ready to run.
 | 5 | **Traces** — orchestration/timing verified via Automation Traces where needed | |
 | 6 | **Live test** — happy-path trigger exercised | |
 | 7 | **Intent alignment** — implementation matches stated intent; conditions ordered correctly; network traffic minimized | |
-| 8 | **Wait/timeout** — `wait_template` preferred; exclusion lists guard empty string | |
+| 8 | **Wait/timeout** — wait type matches intent (`wait_template` for a condition that may already hold, `wait_for_trigger` for a change); exclusion lists guard empty string | |
 | 9 | **Restart & recovery** — correct `for:` windows; no action delays for staggering | |
 | 10 | **Idempotency & chatter** — device call guards; batching; rate-limiting | |
 | 11 | **Overrides & safety** — applicable manual/guest/safety precedence confirmed | |
@@ -94,7 +94,8 @@ Before deployment approval, scan for risk triggers that require specific validat
      5. **Eligibility placement deliberate?** (Resolution shared only where inputs and intended answers match; enforcement shared only where rejection consequences also match; placement-dependent behavior changes documented and explicitly approved)
 
 8) **Wait Conditions & Timeouts**
-   - Prefer `wait_template` with timeout and `continue_on_timeout: true` where feasible.
+   - Choose the wait by intent. `wait_template` waits for a condition and continues at once if it already holds; `wait_for_trigger` waits for a change and, if the state is already true, waits for it to leave and return or for the timeout.
+   - Give either a timeout and `continue_on_timeout: true` where feasible.
    - Guard exclusion lists for empty string `''` (e.g., `not in ['dead','unknown','unavailable','']`).
 
 9) **Restart & Recovery**
@@ -257,7 +258,7 @@ holistic call:
 - [ ] Closing evidence stated honestly: acknowledgement vs delivery distinguished, inferred results labeled, untested scenarios listed (`workflows/development.md`)
 - [ ] DTT validation completed per `/guides/dtt_first_validation.md`; entity pre-flight confirmed; traces referenced if orchestration validated
 - [ ] Best-in-class review completed: intent clarity, implementation alignment, condition placement, network efficiency confirmed
-- [ ] Wait strategies confirmed: `wait_template` used where applicable; exclusion lists guard empty string; `continue_on_timeout: true` present
+- [ ] Wait strategies confirmed: wait type matches intent (`wait_template` for a condition that may already hold, `wait_for_trigger` for a change); exclusion lists guard empty string; `continue_on_timeout: true` present
 - [ ] Backward-incompatible changes (12 months, scoped to what the artifact uses) reviewed and confirmed
 - [ ] Exceptions documented inline using the artifact's supported documentation channel (`description:`/`alias:`/`note:` for automations/scripts where schema-supported; comments for YAML-defined entities)
 - [ ] Risks/alternatives/rollback documented; weighted score breakdown and hard-gate status recorded; verdict chosen

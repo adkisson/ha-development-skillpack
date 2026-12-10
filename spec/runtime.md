@@ -24,15 +24,17 @@ Community sources (Reddit, HA forums, blogs) may inform troubleshooting, known i
 
 ## Attribute Size Limit (16,384 Bytes)
 
-HA's recorder silently drops the entire attribute blob for an entity if
-its serialized JSON exceeds 16,384 bytes. No error is raised and the
-entity appears healthy in memory — the data is simply not written to the
-DB. After restart, attributes are gone.
+HA's recorder omits the attributes of a state from its history if their
+serialized JSON exceeds 16,384 bytes. The live entity keeps its
+attributes and they are restored after a restart (restore state has no
+such limit), so the entity looks healthy; the loss is in recorded
+history, which a History panel cannot reveal. The recorder logs a
+warning when it happens.
 
 **Risk pattern**: trigger-based template sensors that accumulate state
 via dict-merge (`dict(current, **new)`).
 
-**Guard before committing**:
+**Guard before committing** (keeps the history complete and bounds growth):
 ```jinja
 {% set proposed = dict(current, **new) %}
 {{ current if proposed | tojson | length > 16384 else proposed }}

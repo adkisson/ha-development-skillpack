@@ -1,4 +1,9 @@
 ## Changelog
+## 2.6.0 - 20261210
+- `spec/runtime.md`: corrected the attribute size limit. Oversized attributes are omitted from recorder history only; the live entity keeps them and restart restore returns them. The 16,384-byte guard stays as a history-completeness rule.
+- `guides/review_and_checklist.md` and `spec/performance.md`: wait selection follows intent. `wait_template` for a condition that may already hold; `wait_for_trigger` for a change, which waits for leave-and-return if the state is already true.
+- `patterns/restart_resilience.md`: `for:` on purpose-specific conditions is primed from history from HA 2026.7 while trigger countdowns are not; added the restart catch-up pattern for "off after N".
+- `LICENSE` attributions extended for the items taken from HALMark v0.9.16-draft and homeassistant-ai/skills skill version 63.
 ## 2.5.0 - 20261210
 - `spec/zwave_js.md`: gestures match on `device_id`, `property_key`, and `value`, never `label`, which Z-Wave JS can rename and silently break label-matching automations; added to the Automation checklist.
 - Added `spec/appdaemon.md` (applies only where AppDaemon is installed): `set_state` with `replace=True`, publish only on real change, falsy attributes dropped by AppDaemon so consumers and DTT fixtures treat a missing key as falsy. Routed from `guides/construct_selection.md` and `workflows/development.md`; AppDaemon sub-checklist added.

@@ -189,12 +189,26 @@ actions:
 
 ## `for:` Durations Across Restarts
 
-A `for:` duration (on triggers and `state` conditions) measures continuous
-time in the matching state. A restart discards a pending countdown, and an
-`unavailable` dropout restarts it from zero; `now() - last_changed` math
-resets the same way. Keep `for:` to debounce and stagger windows. For long
+A `for:` duration measures continuous time in the matching state. A
+trigger's pending countdown is discarded by a restart, and an `unavailable`
+dropout restarts it from zero; `now() - last_changed` math resets the same
+way. From HA 2026.7, `for:` on the purpose-specific conditions is primed from
+recorded history, so those conditions do not restart from zero when created or
+reloaded; trigger countdowns and `last_changed` math are not. Keep `for:` to
+debounce and stagger windows. For long
 backstops (hours), stamp an `input_datetime` on the genuine transition and
 gate on elapsed time since the stamp — see `/patterns/datetime_deadline.md`.
+
+**Catch-up for "off after N":** a restart loses a pending countdown, and a
+trigger armed late in startup can miss an entity's first state, so a
+"turn off after N" rule can stay silent. Add a separate automation on
+`homeassistant` `start` that waits N, then acts only if a `state` condition
+with `for: N` still holds. Copy the original's other conditions into the
+branch (except those that test the trigger) and add a `state` condition that
+the original automation is `on`, checked when the wait ends. A later change
+fails the check and is left to the original trigger, which must be a `state`
+trigger with only `to:` (a `from:` would miss a change that passes through
+`unavailable`).
 
 ---
 
