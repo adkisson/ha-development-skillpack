@@ -254,6 +254,7 @@ holistic call:
 - [ ] Fast-fail condition ordering confirmed: cheap checks first; likely failures early; expensive Jinja last
 - [ ] Chatter confirmed minimized; idempotent guards present; groups/areas used; rate‑limit applied as needed
 - [ ] Observability confirmed: `reason` attr present where external or ambiguous inputs exist; production logs only for significant events
+- [ ] Closing evidence stated honestly: acknowledgement vs delivery distinguished, inferred results labeled, untested scenarios listed (`workflows/development.md`)
 - [ ] DTT validation completed per `/guides/dtt_first_validation.md`; entity pre-flight confirmed; traces referenced if orchestration validated
 - [ ] Best-in-class review completed: intent clarity, implementation alignment, condition placement, network efficiency confirmed
 - [ ] Wait strategies confirmed: `wait_template` used where applicable; exclusion lists guard empty string; `continue_on_timeout: true` present
@@ -270,6 +271,7 @@ holistic call:
 - [ ] **Eligibility placement reviewed:** repeated eligibility facts share resolution where their inputs and intended answers match; enforcement is shared only where rejection consequences also match; placement-dependent behavior changes are documented and explicitly approved
 - [ ] Deferred-intent datetime helpers (deadline-style `input_datetime`) declare owner and overdue policy in `description:` and implement explicit consume behavior (clear or re-arm)
 - [ ] No device calls inside loops without guards
+- [ ] Z-Wave JS gestures matched on `device_id`, `property_key`, and `value` — never `label` (`spec/zwave_js.md`)
 - [ ] No recursive loop: if trigger entity == action target entity, a `to:` constraint and re-entry condition are mandatory
 - [ ] Logging absent unless documenting significant failure or diagnostic paths; description/alias carry normal intent
 - [ ] Trigger coverage: each trigger ID or intentionally collapsed trigger group is handled by exactly one evaluation path; catch-all branches log `trigger.id` only for significant diagnostic validation
@@ -288,10 +290,14 @@ holistic call:
 - [ ] No logging except significant failure paths
 - [ ] No comments; description/alias carry context
 
+### AppDaemon Sub‑Checklist *(only where AppDaemon is installed)*
+- [ ] `set_state` uses `replace=True` and publishes only on real change; falsy attributes handled by consumers and fixtures (`spec/appdaemon.md`)
+
 ### Template Sensor Sub‑Checklist
 - [ ] Minimal trigger set + HA startup gate
 - [ ] Clear directive state + `reason` attribute — where the sensor is used as a directive/decision surface for downstream automations; not required for a plain display/utility sensor with no downstream decision logic
 - [ ] Safe reads; expected commented `#debug_*` attributes present
+- [ ] Hold-time conditions (`last_changed` age thresholds) paired with a `for:` state trigger of the same duration so the template re-evaluates when the threshold passes
 - [ ] Accumulating dict-merge sensors: byte-length pre-check before commit (`proposed | tojson | length > 16384`)
 
 ### Time Math & Timezone Safety Sub-Checklist

@@ -169,4 +169,5 @@ workflows, complex orchestration, or external system coordination. Also
 worth considering when a YAML solution becomes difficult to reason about,
 test, or maintain — not only when YAML is strictly impossible. Skill Pack
 constraints still apply for all HA-facing behavior (state handling, restart
-resilience, overrides).
+resilience, overrides). Runtime behavior of state an app publishes is in
+`spec/appdaemon.md`.

@@ -11,6 +11,8 @@ Home Assistant documents Central Scene notifications as `zwave_js_value_notifica
 | Exact device trigger | Fixed dimmer/switch gestures | Narrow | Trigger-level | `value:` may require raw integer while runtime uses label |
 | Raw event trigger | Many-button remotes, broad routing, exploration | Broad | Action conditions | Must normalize or verify `value` format |
 
+In either pattern, match on `device_id`, `property_key`, and `value` — never on `label`, which Z-Wave JS can rename.
+
 Default to exact device triggers for fixed paddle gesture sets. Use raw event triggers for many-button controllers, exploratory capture, or when device-trigger schema is unavailable.
 
 ---
@@ -86,6 +88,12 @@ Action condition:
 ```
 
 Do not assume the trigger YAML `value:` and runtime `trigger.event.data.value` use the same representation.
+
+### Footgun: labels are display text, not identifiers
+
+Z-Wave JS may rename a property or key label in an update (for example, a paddle key label changing between releases). An automation that matches on `label` stops firing after such an update, with no error, and the remote simply appears dead.
+
+Match gestures on the stable fields: `device_id`, `property_key` (or `property_key_name`), and the gesture `value`. Do not use `label` in a trigger, condition, or template that decides what a press does. When a remote stops responding after a Z-Wave JS update, compare a captured `zwave_js_value_notification` payload with the automation's matched fields before suspecting the device.
 
 ### Hand-authored YAML risk
 

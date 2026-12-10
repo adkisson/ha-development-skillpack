@@ -1,4 +1,12 @@
 ## Changelog
+## 2.5.0 - 20261210
+- `spec/zwave_js.md`: gestures match on `device_id`, `property_key`, and `value`, never `label`, which Z-Wave JS can rename and silently break label-matching automations; added to the Automation checklist.
+- Added `spec/appdaemon.md` (applies only where AppDaemon is installed): `set_state` with `replace=True`, publish only on real change, falsy attributes dropped by AppDaemon so consumers and DTT fixtures treat a missing key as falsy. Routed from `guides/construct_selection.md` and `workflows/development.md`; AppDaemon sub-checklist added.
+- `workflows/development.md` Completion: closing evidence distinguishes acknowledgement from delivery, labels inferred results, and lists untested scenarios; matching Master checklist item.
+- `patterns/event_driven_templates.md`: hold-time conditions read from `last_changed` need a `for:` state trigger of the same duration to re-evaluate at the threshold; Template Sensor checklist item added.
+- Corrected the `SKILL.md` version, which still read 2.3.0 after 2.4.0.
+## 2.4.0 - 20261002
+- `workflows/development.md`: Completion requires registry metadata (category, labels, area, icon) for new or repurposed items, decided under the installation's metadata policy and delivered as Spook actions only when the installed Spook version supports them, otherwise as UI steps; unchanged-purpose edits report `Metadata: unchanged`. The metadata policy joins Applicable References.
 ## 2.3.0 - 20261002
 - `spec/safety.md`: overrides end deterministically via an `input_datetime` deadline with owner, overdue policy, and clear/re-arm, pointing to `patterns/datetime_deadline.md`.
 - `patterns/execution_gating.md` and `guides/review_and_checklist.md`: elapsed time (grace window, cooldown, deadline coming due) triggers re-evaluation, not action; act only when current inputs call for a state the system is not already in.

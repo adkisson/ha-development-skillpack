@@ -48,6 +48,22 @@ calling it done.
   person — not narrowed to shared spaces or schedules. A bedroom
   automation, a personal notification, a lock, or a manual-switch
   interaction all qualify.
+- Registry metadata is part of the deliverable. A new automation, script,
+  scene, helper, or entity, or one whose purpose changed, ships with its
+  category, labels, area, and icon decided under the installation's metadata
+  policy. Express each value as a Spook action only when Spook is installed
+  at a version that supports that action; otherwise give the UI step. An edit
+  that leaves purpose unchanged reports `Metadata: unchanged`.
+
+- Closing evidence states what the evidence proves. A recorded state update
+  shows the entity reported a state, not that a command was delivered;
+  group and fan-out commands return no per-target result; the recorder does
+  not retain service calls, so "no command was sent" is inferred from the
+  gates that would have blocked it, and says so. Judge an outcome on the
+  surface that carries it (power draw for a bulb colour, a sensor for a
+  state) over an acknowledgement.
+- Scenarios not exercised before close (for example a restart mid-run) are
+  listed as untested in the summary, not implied covered.
 
 ## Transitions
 
@@ -71,8 +87,13 @@ Load only what the specific task actually needs:
   whole directory: `patterns/restart_resilience.md` for restart/staggering
   windows, `patterns/action_hygiene.md` for idempotency/chatter control,
   and so on.
+- `spec/zwave_js.md` — Z-Wave JS remotes, dimmers, or Central Scene triggers.
+- `spec/appdaemon.md` — AppDaemon is installed and an app is authored or
+  reviewed.
 - `spec/runtime.md` — scoping a BC review, or when the HA version floor
   matters.
 - `cookbooks/dtt_techniques.md` — while running a DTT validation session.
 - `guides/artifact_authority.md` — samples or scaffolds are being
   consulted.
+- The installation's metadata policy — creating an item or changing its
+  purpose.
