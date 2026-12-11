@@ -5,9 +5,9 @@ description: >
 ---
 # SKILL.md
 
-**Version:** 2.6.0
+**Version:** 2.7.0
 **Maintainers:** Rob
-**Date:** 20261002
+**Date:** 20261211
 
 # Home Assistant Development Skillpack
 

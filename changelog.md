@@ -1,4 +1,7 @@
 ## Changelog
+## 2.7.0 - 20261211
+- `snippets/jinja_patterns.md`: added JSON Decoding; `from_json` only on strings, `is string` guard otherwise.
+- `patterns/numeric_safety.md`, `samples/presence_driven_lighting_automation.yaml`: fixed `from_json` on native values; `patterns/integration_degradation.md` links the reason.
 ## 2.6.0 - 20261210
 - `spec/runtime.md`: corrected the attribute size limit. Oversized attributes are omitted from recorder history only; the live entity keeps them and restart restore returns them. The 16,384-byte guard stays as a history-completeness rule.
 - `guides/review_and_checklist.md` and `spec/performance.md`: wait selection follows intent. `wait_template` for a condition that may already hold; `wait_for_trigger` for a change, which waits for leave-and-return if the state is already true.

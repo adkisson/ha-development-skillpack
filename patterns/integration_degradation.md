@@ -79,7 +79,7 @@ soc: "{{ states('sensor.battery_level') | float(0) if has_value('sensor.battery_
 soc: "{{ states('sensor.battery_level') | float }}"  # Fails on None
 ```
 
-For JSON attributes (arrays/dicts):
+For JSON attributes (may be native or a string; see `snippets/jinja_patterns.md` → JSON Decoding):
 ```jinja
 # ✅ Good: safe decode with fallback, no string slicing
 {% set v = state_attr('sensor.allocator', 'zones') %}

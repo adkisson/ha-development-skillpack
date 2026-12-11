@@ -74,7 +74,7 @@ actions:
 
       targets_state: "{{ states('sensor.example_area_lighting_targets') }}"
       raw_items: "{{ state_attr('sensor.example_area_lighting_targets', 'items_json') | default('[]', true) }}"
-      decoded_items: "{{ raw_items | from_json(default=[]) }}"
+      decoded_items: "{{ raw_items if raw_items is not string else raw_items | from_json(default=[]) }}"
       targets_items: "{{ decoded_items if (decoded_items is sequence and decoded_items is not string) else [] }}"
 
       desired_main_pct: >-

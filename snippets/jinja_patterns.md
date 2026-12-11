@@ -15,6 +15,7 @@
 - **Attributes**: `state_attr('entity','attr') | int(0)` / `| float(0)`, or `| default(x, true)` for text — a missing attribute returns `None`, which plain `default()` keeps (never `states.entity.attributes...`) → [Attribute Access](#attribute-access)
 - **No direct state-object access**: use `states()` and `state_attr()` exclusively; `.last_updated`/`.last_changed` permitted only for staleness/age with existence guard → [Attribute Access](#attribute-access)
 - **JSON out**: `| tojson` → [JSON Packaging](#json-packaging)
+- **JSON in**: `from_json` only on strings; rendered values may already be lists/dicts → [JSON Decoding](#json-decoding)
 - **CSV list**: `regex_findall('[^,]+') | map('trim') | map('lower') | reject('equalto','') | unique | list` → [String Operations](#string-operations-use-filters-not-python-methods)
 - **Dict lookups**: prefer `'key' in d` + indexing; allow `.get()` only on literal dicts → [Dict Lookup With Defaults](#dict-lookup-with-defaults-scoped-get-guidance)
 - **Iteration**: prefer the `items` filter (`d | items`); allow `.items()` only on literal dicts → [Keys/Values Iteration](#keysvalues-iteration)
@@ -238,6 +239,35 @@ Never access the state object directly (e.g., `states.sensor.x.state`, `states.s
 ``` jinja
 {{ {'items': items, 'reason': reason} }}
 ```
+
+------------------------------------------------------------------------
+
+## JSON Decoding
+
+HA parses template output into native lists/dicts. Values from `variables:`, `trigger_variables:`, action responses, script fields, and template attributes may already be native, and `from_json` on them silently returns its default.
+
+**Do**
+
+``` jinja
+{% set d = states('sensor.payload') | from_json(default={}) %}
+{% set rooms = r if r is not string else r | from_json(default=[]) %}
+{% set data = result.stdout | from_json(default={}) %}
+```
+
+**Don't**
+
+``` yaml
+variables:
+  rooms: "{{ ['kitchen', 'hall'] | tojson }}"
+  room_count: "{{ rooms | from_json(default=[]) | count }}"  # always 0
+```
+
+**Rules:**
+
+-   JSON containing `true`/`false`/`null` stays a string, so the same value can arrive either way: guard with `is string`.
+-   Existing `x | trim | from_json` on a same-run variable works; leave it.
+-   Trace tell: a count reads 0 while the trace shows a populated list.
+-   Test in a script trace; Tools → Template cannot reproduce it.
 
 ------------------------------------------------------------------------
 

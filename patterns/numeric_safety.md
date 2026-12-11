@@ -47,8 +47,9 @@ Exact equality fails due to sensor noise, float precision, rounding.
 {% set pct = 150 | int(0) %}  {# ❌ 150% invalid #}
 {% set pct = 150 | int(0) | max(0) | min(100) %}  {# ✅ Clamped #}
 
-{% set zones = state_attr('sensor.x', 'zones') %}  {# ❌ String JSON fails #}
-{% set zones = state_attr('sensor.x', 'zones') | from_json(default=[]) %}  {# ✅ Safe #}
+{% set zones = state_attr('sensor.x', 'zones') | from_json(default=[]) %}  {# ❌ [] when the attribute is already a list #}
+{% set z = state_attr('sensor.x', 'zones') %}
+{% set zones = z if z is not string else z | from_json(default=[]) %}  {# ✅ Either form #}
 ```
 
 ## Checklist
@@ -56,7 +57,7 @@ Exact equality fails due to sensor noise, float precision, rounding.
 - [ ] Safe defaults on numeric reads (`| float(0)`, `| int(0)`)?
 - [ ] Tolerance defined and justified?
 - [ ] Clamping applied to bounded values?
-- [ ] JSON decoded with fallback?
+- [ ] JSON decoded only when it is a string, with fallback?
 
 ---
 **Last Updated**: 2026-01-02
