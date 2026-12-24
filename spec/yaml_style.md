@@ -1,6 +1,6 @@
 # YAML Authoring Standards
 
-This file merges formatting, trigger, and header standards into a single authoring reference. Apply in full for any new or modified YAML artifact.
+This file merges formatting, trigger, and header standards into a single authoring reference. Apply in full to new artifacts. For edits, apply Changelog Format and the sections the edit touches.
 
 ---
 

@@ -45,9 +45,8 @@ calling it done.
   for Class A/B or structurally non-trivial work; routine Class C/D changes
   meet the same quality bar without the full checklist pass.
 - HAF/UX reviewed wherever behavior is perceptible to or controlled by a
-  person — not narrowed to shared spaces or schedules. A bedroom
-  automation, a personal notification, a lock, or a manual-switch
-  interaction all qualify.
+  person, in private rooms too. Ask about false triggers, flapping,
+  night-time, guests, restarts, and fighting manual control.
 - Registry metadata is part of the deliverable. A new automation, script,
   scene, helper, or entity, or one whose purpose changed, ships with its
   category, labels, area, and icon decided under the installation's metadata
@@ -83,6 +82,9 @@ Load only what the specific task actually needs:
   before deployment.
 - `guides/review_and_checklist.md` — formal production-readiness review
   for Class A/B or structurally non-trivial work.
+- `guides/adversarial_review.md` — before building, when the owner asks for a
+  heavy review, or for a non-trivial change that is Class A/B, alters what
+  several consumers read, or is too large for one session.
 - Relevant `patterns/*` — only the specific pattern implicated, not the
   whole directory: `patterns/restart_resilience.md` for restart/staggering
   windows, `patterns/action_hygiene.md` for idempotency/chatter control,
@@ -90,6 +92,11 @@ Load only what the specific task actually needs:
 - `spec/zwave_js.md` — Z-Wave JS remotes, dimmers, or Central Scene triggers.
 - `spec/appdaemon.md` — AppDaemon is installed and an app is authored or
   reviewed.
+- `spec/notifications.md` — sending alerts; for repeating alerts, also
+  `patterns/once_per_day_alert_gating.md`.
+- `guides/cloud_api_actuation.md` — commanding a cloud-backed device.
+- `guides/integration_watchdog.md` — an integration that needs reloading to
+  recover.
 - `spec/runtime.md` — scoping a BC review, or when the HA version floor
   matters.
 - `cookbooks/dtt_techniques.md` — while running a DTT validation session.

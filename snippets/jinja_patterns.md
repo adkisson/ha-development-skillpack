@@ -10,10 +10,10 @@
 - **Always type states**: `states('sensor.x') | int(0)` / `| float(0)` *(or `float(none)` if 0 would be misleading)* → [Safe Reads](#safe-reads), [Nullable Attributes](#nullable-attributes--violation-flags)
 - **Availability first**: `has_value('sensor.x')` *(and `| trim != ''` for REST/MQTT blanks)* → [Existence & Availability](#existence--availability)
 - **Text normalization**: `| lower | trim` → [Text Normalization](#text-normalization)
-- **Time math**: prefer `as_timestamp()` / `now()`; avoid `.total_seconds()` except for the guarded `.last_changed` / `.last_updated` staleness exception → [Datetime Safety](#datetime-safety), [Attribute Access](#attribute-access)
+- **Time math**: prefer `as_timestamp()` / `now()`; avoid `.total_seconds()` except for the guarded `.last_reported` / `.last_changed` / `.last_updated` staleness exception → [Datetime Safety](#datetime-safety), [Attribute Access](#attribute-access)
 - **Datetime parsing**: `as_datetime(value, default)` two-argument form only; never pipe-chain `| as_datetime | default()` → [Datetime Safety](#datetime-safety)
 - **Attributes**: `state_attr('entity','attr') | int(0)` / `| float(0)`, or `| default(x, true)` for text — a missing attribute returns `None`, which plain `default()` keeps (never `states.entity.attributes...`) → [Attribute Access](#attribute-access)
-- **No direct state-object access**: use `states()` and `state_attr()` exclusively; `.last_updated`/`.last_changed` permitted only for staleness/age with existence guard → [Attribute Access](#attribute-access)
+- **No direct state-object access**: use `states()` and `state_attr()` exclusively; `.last_reported`/`.last_updated`/`.last_changed` permitted only for staleness/age with existence guard → [Attribute Access](#attribute-access)
 - **JSON out**: `| tojson` → [JSON Packaging](#json-packaging)
 - **JSON in**: `from_json` only on strings; rendered values may already be lists/dicts → [JSON Decoding](#json-decoding)
 - **CSV list**: `regex_findall('[^,]+') | map('trim') | map('lower') | reject('equalto','') | unique | list` → [String Operations](#string-operations-use-filters-not-python-methods)
@@ -124,7 +124,7 @@ below).
 
 **Note:**\
 - `as_timestamp()` will return `none` (via `default=none`) if the state is not parseable as a timestamp (e.g., `"on"`).\
-- Never access `.last_changed` / `.last_updated` through direct state-object paths except under the narrow staleness/age exception documented in [Attribute Access](#attribute-access). For ordinary state and attribute reads, use `states()` and `state_attr()` only.
+- Never access `.last_reported` / `.last_changed` / `.last_updated` through direct state-object paths except under the narrow staleness/age exception documented in [Attribute Access](#attribute-access). For ordinary state and attribute reads, use `states()` and `state_attr()` only.
 
 ### Parsing datetime strings (`input_datetime` states, ISO strings)
 
@@ -134,7 +134,7 @@ Use the two-argument form of `as_datetime()` to provide a safe fallback. Never p
 
 ``` jinja
 {% set deadline = as_datetime(states('input_datetime.foo'), none) %}
-{% if deadline is not none and now() >= deadline %}
+{% if deadline is not none and as_timestamp(now()) >= as_timestamp(deadline) %}
 ```
 
 **Don't**
@@ -207,7 +207,7 @@ only when zero is a legitimate safe fallback.
 
 Never access the state object directly (e.g., `states.sensor.x.state`, `states.sensor.x.attributes.foo`). Use `states()` and `state_attr()` exclusively — direct object access bypasses unavailable-state handling and breaks silently when entities are missing.
 
-**Narrow exception**: `.last_updated` and `.last_changed` are permitted for staleness/age calculations only, because no helper equivalent exists. They must be guarded (entity exists check first) and used only for time semantics — never for state or attribute reads.
+**Narrow exception**: `.last_reported`, `.last_updated` and `.last_changed` are permitted for staleness/age calculations only, because no helper equivalent exists. They must be guarded (entity exists check first) and used only for time semantics — never for state or attribute reads.
 
 **Do**
 
@@ -385,6 +385,17 @@ variables:
 {% set result = result + ['item'] %}
 ```
 
+Inside a `for` loop, use a namespace. A plain `set` there is scoped to the
+loop, so its value is lost when the loop ends.
+
+``` jinja
+{% set ns = namespace(items=[]) %}
+{% for x in ['a', 'b'] %}
+  {% set ns.items = ns.items + [x] %}
+{% endfor %}
+{{ ns.items }}
+```
+
 **Don't**
 
 ``` jinja
@@ -509,8 +520,8 @@ iteration is actually the right call.
 **Good pattern:**
 
 ``` jinja
-brightness_raw: "{{ states('light.kitchen') }}"
-desired_brightness_raw: "{{ state_attr('input_number.target', 'value') }}"
+brightness_raw: "{{ state_attr('light.kitchen', 'brightness') }}"
+desired_brightness_raw: "{{ states('input_number.target') }}"
 
 brightness: "{{ brightness_raw | float(0) }}"
 desired_brightness: "{{ desired_brightness_raw | float(0) }}"

@@ -34,7 +34,7 @@ The integration or a dependent script logs a known error string. Use `system_log
 
 Scope `event_data.name` as narrowly as possible — to the specific component or script logger, not the integration root. A broad logger match will fire on unrelated errors and cause spurious reloads.
 
-After triggering, substring-match the log text inside the action to confirm the specific signature before reloading. Do not reload on any ERROR from that logger — only on the known string.
+After triggering, substring-match the log text in `conditions:` to confirm the specific signature before reloading. Do not reload on any ERROR from that logger — only on the known string.
 
 ### Type 2 — Sustained Unavailability
 
@@ -44,12 +44,12 @@ Tune `for:` to the integration's observed recovery cadence. Too short causes rel
 
 ### Type 3 — Staleness
 
-The integration is technically available but has stopped updating. Detect via `last_updated` age on a key entity.
+The integration is technically available but has stopped updating. Detect via `last_reported` age on a key entity. `last_updated` does not move while the value stays the same; use it only for a value that always changes.
 
 ```jinja
 {% set ent = states.sensor.your_integration_entity %}
 {{ ent is not none
-   and (as_timestamp(now()) - as_timestamp(ent.last_updated, 0)) | float(0) > 600 }}
+   and (as_timestamp(now()) - as_timestamp(ent.last_reported, 0)) | float(0) > 600 }}
 ```
 
 Use as the `value_template:` on a `trigger: template` with an appropriate `for:`. The `ent is not none` guard prevents errors at startup before the entity is defined.
@@ -69,7 +69,7 @@ Use as the `value_template:` on a `trigger: template` with an appropriate `for:`
 
 Reload storms occur when the failure condition persists or recurs faster than the integration recovers. Always gate reloads with a cooldown.
 
-**Preferred: `last_triggered` on the automation entity itself.** No helper required. `last_triggered` is `none` until the automation has fired at least once — `as_timestamp(none, 0) | float(0)` yields `0`, which correctly clears the gate on first run.
+**Preferred: `last_triggered` on the automation entity itself.** No helper required. `last_triggered` is `none` until the automation has fired at least once — `as_timestamp(none, 0) | float(0)` yields `0`, which correctly clears the gate on first run. Check it in `conditions:`; by the time actions run, `last_triggered` is already the current run.
 
 ```yaml
 last_reload_ts: >-
@@ -83,14 +83,13 @@ cooldown_ok: "{{ as_timestamp(now()) | float(0) - last_reload_ts >= 900 }}"
 Default cooldown: **900 seconds (15 minutes)**. Tune to the integration's observed recovery time — long enough that a failed reload doesn't immediately retry, short enough that a legitimate recurrence is eventually addressed.
 
 **Cooldown caveats:**
-- `last_triggered` reflects the last time the automation *fired*, not the last time a reload was *issued*. If the automation fires on a non-reload path (e.g., a signature mismatch), the cooldown clock still advances. This is acceptable — a non-reload firing is evidence the integration is generating errors, and backing off is the right posture.
 - Do not use `last_triggered` as a cooldown in high-frequency automations where it would be reset by unrelated triggers. Watchdog automations fire infrequently by design — this technique is appropriate here and not generally portable.
 
 ---
 
 ## Reload Action
 
-`homeassistant.reload_config_entry` reloads the config entry that owns a given entity. Pass any entity belonging to the integration's config entry via `target:`, not `data:` — the service takes the entity reference as a target, not a data payload.
+`homeassistant.reload_config_entry` reloads the config entry that owns a given entity. Pass `entry_id` under `data:`, looked up with `config_entry_id()`; reload by `target:` stops working in 2027.4.
 
 A single reload is sufficient. Do not retry on failure — if the reload itself fails, a subsequent watchdog trigger will handle it once the cooldown clears. Log the recovery action at `warning` level for observability; the skeleton below includes the full pattern.
 
@@ -111,8 +110,8 @@ alias: Your Integration - Watchdog reload
 description: >
   Reloads the your_integration config entry on HA startup and when [describe
   failure signature]. Cooldown uses the watchdog automation's own `last_triggered`
-  attribute; this intentionally avoids a helper and accepts that any watchdog
-  firing can start the cooldown window. Requires system_log.fire_event: true if
+  attribute; this intentionally avoids a helper and accepts that any reload
+  can start the cooldown window. Requires system_log.fire_event: true if
   using log signature trigger.
 
 
@@ -147,6 +146,19 @@ conditions:
     entity_id: timer.ha_startup_delay
     state: idle
 
+  - alias: Post-restart, or known failure with cooldown clear
+    note: Write the error substring in lowercase; the log text is lowercased before matching.
+    condition: or
+    conditions:
+      - condition: trigger
+        id: ha_restart
+      - condition: template
+        value_template: >-
+          {{ 'your known error substring' in
+               (trigger.event.data.message | join(' ') ~ ' ' ~ trigger.event.data.exception) | lower
+             and as_timestamp(now()) - as_timestamp(state_attr(
+               'automation.your_watchdog_automation_entity_id', 'last_triggered'), 0) >= 900 }}
+
 actions:
   - alias: Route by trigger ID
     choose:
@@ -157,67 +169,28 @@ actions:
         sequence:
           - alias: Reload config entry
             action: homeassistant.reload_config_entry
-            target:
-              entity_id: sensor.your_integration_owned_entity
+            data:
+              entry_id: "{{ config_entry_id('sensor.your_integration_owned_entity') }}"
 
       - alias: Failure signature reload path
         conditions:
           - condition: trigger
             id: integration_error_detected
         sequence:
-          - alias: Resolve log text and cooldown
-            variables:
-              raw_message: "{{ trigger.event.data.message | default('') }}"
-              raw_exception: "{{ trigger.event.data.exception | default('') }}"
-              message_text: >-
-                {% if raw_message is sequence and raw_message is not string %}
-                  {{ raw_message | join(' ') | lower | trim }}
-                {% else %}
-                  {{ raw_message | string | lower | trim }}
-                {% endif %}
-              exception_text: >-
-                {% if raw_exception is sequence and raw_exception is not string %}
-                  {{ raw_exception | join(' ') | lower | trim }}
-                {% else %}
-                  {{ raw_exception | string | lower | trim }}
-                {% endif %}
-              log_text: "{{ (message_text ~ ' ' ~ exception_text) | lower | trim }}"
-              signature_detected: >-
-                {{ 'your known error substring' in log_text }}
-              now_ts: "{{ as_timestamp(now()) | float(0) }}"
-              last_reload_ts: >-
-                {{ as_timestamp(
-                     state_attr('automation.your_watchdog_automation_entity_id', 'last_triggered'),
-                     0
-                   ) | float(0) }}
-              cooldown_ok: "{{ now_ts - last_reload_ts >= 900 }}"
+          - alias: Reload config entry
+            action: homeassistant.reload_config_entry
+            data:
+              entry_id: "{{ config_entry_id('sensor.your_integration_owned_entity') }}"
 
-          - alias: Continue only on confirmed signature and clear cooldown
-            if:
-              - alias: Known failure signature confirmed
-                condition: template
-                value_template: "{{ signature_detected }}"
-              - alias: Cooldown clear
-                condition: template
-                value_template: "{{ cooldown_ok }}"
-            then:
-              - alias: Reload config entry
-                action: homeassistant.reload_config_entry
-                target:
-                  entity_id: sensor.your_integration_owned_entity
-
-              - alias: Log recovery action
-                action: system_log.write
-                data:
-                  level: warning
-                  logger: homeassistant.automation.your_watchdog
-                  message: "Reloaded your_integration config entry after detected failure."
-            else:
-              - alias: Skipped — no signature match or cooldown active
-                stop: "No signature match or cooldown active"
+          - alias: Log recovery action
+            action: system_log.write
+            data:
+              level: warning
+              logger: homeassistant.automation.your_watchdog
+              message: "Reloaded your_integration config entry after detected failure."
 ```
 
-Adapt the trigger block for Type 2 (sustained unavailability) or Type 3 (staleness) failure signatures by replacing the `system_log_event` trigger and removing the log-parsing variables. The cooldown, reload, and routing structure remain the same.
+Adapt the trigger block for Type 2 (sustained unavailability) or Type 3 (staleness) failure signatures by replacing the `system_log_event` trigger and removing the log-text check from the condition. The cooldown, reload, and routing structure remain the same.
 
 ---
 
@@ -225,10 +198,10 @@ Adapt the trigger block for Type 2 (sustained unavailability) or Type 3 (stalene
 
 - [ ] Failure mode observed and confirmed recoverable by reload before implementing
 - [ ] Trigger scoped as narrowly as possible (specific logger, specific entity, tuned `for:`)
-- [ ] Log signature substring-matched inside the action, not relied on from trigger filter alone
+- [ ] Log signature substring-matched in `conditions:`, not relied on from trigger filter alone
 - [ ] Cooldown gate present; `last_triggered` used unless per-path cooldowns are required
 - [ ] Cooldown window tuned to integration's observed recovery cadence
-- [ ] `homeassistant.reload_config_entry` uses `target:` not `data:`
+- [ ] `homeassistant.reload_config_entry` uses `data: entry_id:`, not `target:`
 - [ ] Single reload only — no retry loop
 - [ ] Recovery action logged at `warning` level
 - [ ] Startup trigger present only if post-restart failures are observed

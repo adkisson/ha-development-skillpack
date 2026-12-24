@@ -9,6 +9,8 @@ description: >
 
   **CHANGELOG:**
 
+  - 20261224-1116: Fixed the input clamps, which always errored.
+
   - 20260126-1430: Canonicalized.
 
   - 20260102-1200: Initial version.
@@ -50,9 +52,9 @@ sequence:
   - alias: Resolve desired vs actual
     variables:
       brightness_pct_safe: >-
-        {{ (brightness_pct | default(100) | float(100)) | max(0) | min(100) | int(0) }}
+        {{ clamp(brightness_pct | default(100) | float(100), 0, 100) | int(0) }}
       transition_safe: >-
-        {{ (transition_s | default(1.5) | float(1.5)) | max(0) | min(10) }}
+        {{ clamp(transition_s | default(1.5) | float(1.5), 0, 10) }}
       desired_brightness: >-
         {{ (brightness_pct_safe * 255 / 100) | round(0) | int(0) }}
       actual_state: "{{ states(target_eid) }}"

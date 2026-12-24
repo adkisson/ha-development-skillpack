@@ -43,6 +43,9 @@ redesign riding along on an unrelated change.
 ## Applicable References
 
 - `guides/review_and_checklist.md` — confirming production-readiness.
+- `guides/adversarial_review.md` — before editing, when the owner asks for a
+  heavy review, or for a non-trivial change that is Class A/B, alters what
+  several consumers read, or is too large for one session.
 - `guides/dtt_first_validation.md` — template/state logic was touched.
 - `guides/system_impact_class.md` — establishing or confirming
   regression-risk proportionality.

@@ -34,34 +34,6 @@ Uncomment lines in YAML, reload templates/restart, then re-comment when done. Th
 ## Degradation & Observability
 For sensors depending on external data sources (e.g., non-Home Assistant APIs or REST sensors), expose degradation state via attributes (see `/patterns/integration_degradation.md`).
 
-**Pattern: `active_tier` + `data_quality` + `reasoning`**:
-```jinja
-attributes:
-  active_tier: >
-    {% if has_value('sensor.primary_source') and not is_stale %}primary
-    {% elif is_state('binary_sensor.proxy_witness','on') %}proxy
-    {% else %}default
-    {% endif %}
-  
-  data_quality: >
-    {% if active_tier == 'primary' and not is_stale %}fully_operational
-    {% elif active_tier == 'primary' and is_stale %}degraded_stale_primary
-    {% elif active_tier == 'proxy' %}degraded_using_proxy_witness
-    {% else %}degraded_safe_default
-    {% endif %}
-  
-  reasoning: >
-    {% if data_quality == 'fully_operational' %}
-      Primary source active (age: {{ age_s }}s)
-    {% elif data_quality == 'degraded_stale_primary' %}
-      ⚠️ Primary present but stale (age: {{ age_s }}s); using last known value
-    {% elif data_quality == 'degraded_using_proxy_witness' %}
-      ⚠️ Primary unavailable; using proxy witness (coarse-grained)
-    {% else %}
-      ❌ All sources unavailable; using safe default
-    {% endif %}
-```
-
 **Downstream automation** reads attributes before proceeding:
 ```yaml
 condition: template

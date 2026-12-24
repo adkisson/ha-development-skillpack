@@ -1,11 +1,13 @@
 alias: Automation – Example Area Lights Follow Presence
 description: >
-  Presence-driven area lighting using a centralized targets sensor and apply scripts. Trigger-level `for:` provides OFF stickiness; manual override wins. Manual override detection watches main light only; accent adjustments are not tracked. Chatter-control timestamp (the area's last-auto-apply helper) gates override detection — not a deferred-intent deadline.
+  Presence-driven area lighting using a centralized targets sensor and apply scripts. Trigger-level `for:` provides OFF stickiness; manual override wins. Manual override detection watches main light only; accent adjustments are not tracked. Chatter-control timestamp (the area's last-auto-apply helper) gates override detection — not a deferred-intent deadline. A person's change within 15 s of an automatic apply is not detected as an override.
 
   Depends on companion template sensor: presence_driven_lighting_targets.yaml (the area's lighting-targets sensor).
 
 
   **CHANGELOG:**
+
+  - 20261224-1127: Switching the light off counts as a manual override, but recovery from unavailable or unknown does not; dark hours use the 45 s hold; fixed the brightness clamp; documented the 15 s detection limit.
 
   - 20260607-1200: Split from combined file into standalone automation artifact. Replaced invalid elif chain with if/then/else + choose; global override is a policy gate, remaining branches route by trigger ID with inline guards. Changed mode to queued/max 5 to preserve event order and avoid silent drops. Renamed presence branch alias to match its single trigger ID.
 
@@ -22,7 +24,7 @@ triggers:
     entity_id: binary_sensor.example_area_presence
     to: "on"
 
-  - alias: Presence cleared (unoccupied, held by irradiance/night)
+  - alias: Presence cleared (unoccupied, held by irradiance)
     id: presence_off
     trigger: state
     entity_id: binary_sensor.example_area_presence
@@ -30,9 +32,7 @@ triggers:
     for:
       seconds: >-
         {% set irr = states('sensor.example_outdoor_irradiance') | float(0) %}
-        {% set night = now().hour >= 22 or now().hour < 6 %}
-        {% if night %} 10
-        {% elif irr <= 50 %} 45
+        {% if irr <= 50 %} 45
         {% elif irr <= 300 %} 30
         {% else %} 10
         {% endif %}
@@ -86,12 +86,12 @@ actions:
         {% endfor %}
         {{ ns.v if ns.v is not none else 0 }}
 
-      desired_main_bri: "{{ ((desired_main_pct | int(0)) * 255 / 100) | round(0) | int(0) | min(255) }}"
+      desired_main_bri: "{{ clamp(((desired_main_pct | int(0)) * 255 / 100) | round(0), 0, 255) | int(0) }}"
       actual_main_bri: "{{ state_attr('light.example_area_main_light', 'brightness') | int(0) }}"
       actual_main_state: "{{ states('light.example_area_main_light') }}"
 
       bri_tol: 5
-      brightness_mismatch: "{{ actual_main_state == 'on' and ((actual_main_bri - desired_main_bri) | abs > bri_tol) }}"
+      brightness_mismatch: "{{ (actual_main_state == 'on' and ((actual_main_bri - desired_main_bri) | abs > bri_tol)) or (actual_main_state == 'off' and desired_main_bri > 0) }}"
 
       last_apply_iso: "{{ states('input_datetime.example_area_last_auto_apply') }}"
       last_apply_dt: "{{ as_datetime(last_apply_iso, none) }}"
@@ -136,12 +136,19 @@ actions:
                   - alias: Conditions for manual override detection met
                     condition: template
                     value_template: >
-                      {{ presence_on_now
+                      {{ (trigger.from_state.state | default(''), trigger.to_state.state | default(''))
+                           in [('on', 'off'), ('on', 'on'), ('off', 'on')]
+                         and presence_on_now
                          and targets_state == 'on'
                          and (targets_items | length) > 0
                          and not override_active
                          and brightness_mismatch
                          and last_apply_age_s > 15 }}
+                    note: >-
+                      Only changes between on and off, or while on, can be a
+                      person's action. Recovery from unavailable or unknown and
+                      attribute updates while off are ignored. Filtering the
+                      trigger instead would stop it firing on brightness changes.
                 then:
                   - alias: Set per-area override helper
                     action: input_text.set_value

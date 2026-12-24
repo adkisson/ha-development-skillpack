@@ -2,15 +2,15 @@
 
 ## The standard: monolithic probe, single paste
 
-Every DTT validation session produces one probe covering all
+Validation before deployment uses one probe covering all
 concerns for the artifact. Run it as a single paste. This is not
 a preference — it is the required approach.
 
 Fragmented validation (one query per variable, one query per
 branch) is a failure mode. It hides interaction failures, produces
 false confidence, and leaves the real decision path untested.
-The only valid reason to split a probe is a technical constraint
-that prevents combination — not convenience, not readability.
+Split that probe only for a technical constraint that prevents
+combination. When diagnosing a fault, small separate probes are fine.
 
 The sections below describe how to build a complete monolithic
 probe and the techniques that go inside it.
@@ -19,37 +19,8 @@ probe and the techniques that go inside it.
 
 ## Step 1 — Entity pre-flight (separate, before the probe)
 
-Run a dedicated pre-flight before building the main probe. One
-`has_value()` call per entity used in the artifact — no exceptions:
-
-```jinja
-{# Pre-flight: validate all entities used in this artifact #}
-{{ has_value('sensor.kid_s_room_temp') }}
-{{ has_value('binary_sensor.front_door') }}
-{{ has_value('input_boolean.guest_mode') }}
-```
-
-All lines should return `true` under normal operating conditions.
-If any return `false`, determine whether this reflects a naming
-issue or a valid transient state before proceeding.
-
-If a naming issue is suspected, attempt discovery before stopping:
-
-```jinja
-{# Surface candidates by area, label, or integration #}
-{{ area_entities('Kid\'s Room') | list }}
-{{ label_entities('climate') | list }}
-{{ integration_entities('zwave_js') | list }}
-```
-
-If discovery surfaces the correct name, update and re-run.
-If not, stop and request the validated name — do not guess.
-
-Pre-flight is a separate paste that runs before the main probe.
-It is not a section inside the probe.
-
-See `guides/dtt_first_validation.md` for the full entity validation
-doctrine including usable-state vs. existence distinction.
+Run the entity pre-flight in Step 3 of
+`guides/dtt_first_validation.md` first.
 
 ---
 
@@ -253,13 +224,14 @@ then update the probe to reflect the corrected logic.
 
 ### String-rendered boolean (most common footgun)
 
-Jinja renders multi-line `if/elif` blocks as strings. Any
+A `{% set x %}...{% endset %}` block always yields a string. Any
 non-empty string — including `"  False  "` — is truthy.
 
 ```jinja
 {# BROKEN — both_on is the string "  False  ", always truthy   #}
-both_on: |-
+{% set both_on %}
   {% if detector_name == 'Foo' %}{{ smoke and co }}{% endif %}
+{% endset %}
 ...
 {% if both_on %}...combined message...{% endif %}
 ```
@@ -366,67 +338,6 @@ Data quality: {% if mock_primary != 'unavailable' and not is_stale %}fully_opera
 Run one probe per scenario (primary only, primary+stale,
 primary+proxy, all down). Verify state, `data_quality`, and safe
 defaults together.
-
----
-
-## Avoid Python methods (use Jinja filters instead)
-
-**`.items()`** → use the `items` filter:
-
-```jinja
-{% for k, v in d | items %}{{ k }}={{ v }}{% endfor %}
-```
-
-**`.get(key, default)`** → use bracket access with `default` filter:
-
-```jinja
-{% set val = d['temperature'] | default(72, true) %}
-```
-
-Or for HA attributes:
-
-```jinja
-{% set val = state_attr('sensor.payload', 'temperature') | default(72, true) %}
-```
-
-**`.split(sep)`** → use `regex_findall()` (it skips empty fields):
-
-```jinja
-{% set parts = states('sensor.csv_data') | regex_findall('[^,]+') | map('trim') | list %}
-{{ parts[0] if (parts | length) > 0 else '' }},
-{{ parts[1] if (parts | length) > 1 else '' }}
-```
-
-**`.append(item)`** → use `namespace()` for loop-scoped
-accumulation. Bare list reassignment does not propagate out of a
-loop scope — the outer variable is unchanged. Always use
-`namespace()` when accumulating inside a loop:
-
-```jinja
-{% set ns = namespace(items=[]) %}
-{% for x in things %}
-  {% set ns.items = ns.items + [x] %}
-{% endfor %}
-{{ ns.items | join(', ') }}
-```
-
-Outside loops, bare reassignment is fine:
-
-```jinja
-{% set xs = xs + ['c'] %}
-```
-
-**`.lower()` / `.upper()`** → use filters:
-
-```jinja
-{% set s = states('sensor.foo') | lower %}
-```
-
-**`len(x)`** → use `| length` filter:
-
-```jinja
-{% if (parts | length) > 1 %}...{% endif %}
-```
 
 ---
 

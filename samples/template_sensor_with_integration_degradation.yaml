@@ -34,6 +34,7 @@
 # APPLIES: /patterns/integration_degradation.md
 #
 # CHANGELOG:
+# - 20261224-1116: Staleness reads last_reported, so a steady value no longer looks stale.
 # - 20260607-1200: Split from combined file; automation moved to integration_degradation_automation.yaml.
 #   Moved variables: block to trigger-block level (sibling of triggers: and sensor:).
 #   Added startup timer trigger for post-restart recompute.
@@ -74,12 +75,12 @@ template:
       proxy_available: "{{ is_state('binary_sensor.local_proxy_witness','on') }}"
 
       # === AGE CALCULATION (staleness detection) ===
-      # Narrow skill exception: .last_updated permitted for staleness/age only, with existence guard.
-      # Use last_updated (any state write); use last_changed if you only care about state transitions.
-      primary_last_updated: "{{ states['sensor.primary_external_source'].last_updated if states['sensor.primary_external_source'] is not none else none }}"
+      # Narrow skill exception: .last_reported permitted for staleness/age only, with existence guard.
+      # last_reported moves on every report; last_updated stays put while the value is unchanged.
+      primary_last_reported: "{{ states['sensor.primary_external_source'].last_reported if states['sensor.primary_external_source'] is not none else none }}"
       primary_age_s: >
-        {% if primary_last_updated %}
-          {{ (as_timestamp(now()) - as_timestamp(primary_last_updated)) | int(999999) }}
+        {% if primary_last_reported %}
+          {{ (as_timestamp(now()) - as_timestamp(primary_last_reported)) | int(999999) }}
         {% else %}
           999999
         {% endif %}

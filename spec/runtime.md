@@ -4,11 +4,11 @@
 
 - **Python**: use the version bundled with HA Core; avoid pinning external interpreters.
 
-- **Add-ons**: AppDaemon, MQTT, and Python Scripts allowed when isolated. Any required integrations must be documented in YAML comments.
+- **Add-ons**: AppDaemon, MQTT, and Python Scripts allowed when isolated. Any required integrations must be documented in `description:`.
 
-- **Restart behavior**: expect graceful restarts. Gate all non-trivial work (anything that makes decisions, allocates resources, or triggers actions) on `timer.ha_startup_delay → idle` with trigger-level `for:`.
+- **Restart behavior**: expect graceful restarts. Gate work that must run after a restart on `timer.ha_startup_delay → idle` with trigger-level `for:`.
 
-- **Validation**: PR should state "Verified on HA <version> (≥ floor)" in the YAML description or adjacent comments.
+- **Validation**: PR should state "Verified on HA <version> (≥ floor)" in the YAML description.
 
 ## Refactor & Upgrade Policy
 

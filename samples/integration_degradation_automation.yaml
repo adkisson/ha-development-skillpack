@@ -5,6 +5,8 @@ description: >
 
   **CHANGELOG:**
 
+  - 20261224-1116: Matched the companion sensor entity ID; trigger ignores attribute-only changes.
+
   - 20260607-1200: Split from combined file into standalone automation artifact. Replaced invalid elif chain with if/then/else + choose; manual override is policy gate, remaining branches route by data quality state (mutually exclusive). Fixed description formatting.
 
   - 20260102-1200: Canonical example for graceful integration degradation.
@@ -16,15 +18,16 @@ triggers:
   - alias: "Directive changed"
     id: directive_changed
     trigger: state
-    entity_id: sensor.directive_with_degradation
+    entity_id: sensor.directive_with_graceful_degradation
+    to: null
 
 actions:
   - alias: "Read directive facts once"
     variables:
-      directive_state: "{{ states('sensor.directive_with_degradation') }}"
-      dq: "{{ state_attr('sensor.directive_with_degradation', 'data_quality') | default('none', true) }}"
-      tier: "{{ state_attr('sensor.directive_with_degradation', 'active_tier') }}"
-      reasoning: "{{ state_attr('sensor.directive_with_degradation', 'reasoning') }}"
+      directive_state: "{{ states('sensor.directive_with_graceful_degradation') }}"
+      dq: "{{ state_attr('sensor.directive_with_graceful_degradation', 'data_quality') | default('none', true) }}"
+      tier: "{{ state_attr('sensor.directive_with_graceful_degradation', 'active_tier') }}"
+      reasoning: "{{ state_attr('sensor.directive_with_graceful_degradation', 'reasoning') }}"
 
   - alias: "Manual override gate (policy — evaluated before all routing)"
     if:

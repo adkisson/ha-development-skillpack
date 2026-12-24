@@ -1,8 +1,10 @@
 alias: Automation – HVAC Apply Global Directive
 description: >
-  Applies the global HVAC directive to all climate zones via queued fan-out script. Triggers on directive change and a non-critical post-start gate.
+  Applies the global HVAC directive to all climate zones via queued fan-out script. Triggers on directive change and a non-critical post-start gate. The called script must enforce overrides and minimum run/off times.
 
   **CHANGELOG:**
+
+  - 20261224-1116: Script fields nested under `variables:`; stated what the called script must enforce.
 
   - 20260102-1530: Canonicalized example.
 
@@ -62,8 +64,9 @@ actions:
               target:
                 entity_id: script.hvac_actuator_apply_mode_targets_safely
               data:
-                climate: "{{ repeat.item }}"
-                mode: "{{ directive }}"
+                variables:
+                  climate: "{{ repeat.item }}"
+                  mode: "{{ directive }}"
     else:
       - alias: Not actionable – stop
         stop: "Directive not actionable or no zones"

@@ -26,6 +26,7 @@
 #   - Debug attrs are present but commented out.
 #
 # CHANGELOG:
+# - 20261224-1116: Dark hours start at 22:00, closing the gap after the evening band.
 # - 20260607-1200: Split from combined file into standalone template sensor artifact.
 #   Removed companion automation; see presence_driven_lighting_automation.yaml.
 #   Moved variables: block to trigger-block level (sibling of triggers: and sensor:).
@@ -56,7 +57,7 @@ template:
       # --- Time bands (examples; adjust to taste) ---
       now_minutes: "{{ (now().hour * 60) + now().minute }}"
       is_evening: "{{ 1080 <= now_minutes < 1320 }}"         # 18:00–22:00
-      is_dark_hours: "{{ now_minutes >= 1350 or now_minutes < 360 }}"  # 22:30–06:00
+      is_dark_hours: "{{ now_minutes >= 1320 or now_minutes < 360 }}"  # 22:00–06:00
 
       # --- Inputs (safe defaults; treat unavailable as 0) ---
       irradiance_ok: "{{ has_value('sensor.example_outdoor_irradiance') }}"

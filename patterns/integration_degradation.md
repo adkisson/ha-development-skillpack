@@ -17,7 +17,7 @@ When primary source unavailable, cascade to proxy witnesses before zero defaults
 device_location: >
   {% if has_value('sensor.primary_location_api') and not is_stale %}
     {{ states('sensor.primary_location_api') }}
-  {% elif has_value('binary_sensor.local_proxy_witness') %}
+  {% elif is_state('binary_sensor.local_proxy_witness', 'on') %}
     {# Proxy: if local witness present, device is at home #}
     {# Note: proxy is coarse-grained (home/away only, not exact location) #}
     home
@@ -73,7 +73,7 @@ Always default external reads to safe values when all sources exhausted.
 
 ```jinja
 # ✅ Good
-soc: "{{ states('sensor.battery_level') | float(0) if has_value('sensor.battery_level') else 0 }}"
+soc: "{{ states('sensor.battery_level') | float(none) }}"  # 0% would look real
 
 # ❌ Bad
 soc: "{{ states('sensor.battery_level') | float }}"  # Fails on None
@@ -98,53 +98,7 @@ For JSON attributes (may be native or a string; see `snippets/jinja_patterns.md`
 ### Expose Degradation State (Machine-Readable)
 Include attributes that explain *why* behavior changed and which tier is active.
 
-```jinja
-active_tier: >
-  {% if has_value('sensor.primary_external_source') and not is_stale %}
-    primary
-  {% elif has_value('binary_sensor.local_proxy_witness') %}
-    proxy
-  {% else %}
-    default
-  {% endif %}
-
-source_entity: >
-  {% if active_tier == 'primary' %}
-    sensor.primary_external_source
-  {% elif active_tier == 'proxy' %}
-    binary_sensor.local_proxy_witness
-  {% else %}
-    (safe_default)
-  {% endif %}
-
-age_s: "{{ age_s | int(999999) }}"
-
-is_stale: "{{ is_stale }}"
-
-data_quality: >
-  {% if has_value('sensor.primary_external_source') and not is_stale %}
-    fully_operational
-  {% elif is_stale %}
-    degraded_stale_primary
-  {% elif has_value('binary_sensor.local_proxy_witness') %}
-    degraded_using_proxy_witness
-  {% else %}
-    degraded_safe_default
-  {% endif %}
-
-reasoning: >
-  {% if data_quality == 'fully_operational' %}
-    Primary source operational (age: {{ age_s }}s)
-  {% elif data_quality == 'degraded_stale_primary' %}
-    ⚠️ Primary API present but stale (age: {{ age_s }}s); using cached value
-  {% elif data_quality == 'degraded_using_proxy_witness' %}
-    ⚠️ Primary API unavailable; using proxy witness (coarse-grained only)
-  {% elif data_quality == 'degraded_safe_default' %}
-    ⚠️ Primary and proxy unavailable; using safe default
-  {% else %}
-    ❌ No sources available
-  {% endif %}
-```
+Full example: `/samples/template_sensor_with_integration_degradation.yaml`. Compute these in `variables:`; attributes cannot read each other.
 
 ### Hysteresis: Prevent Tier Flapping
 Without delays, sources flap between tiers during intermittent outages. Add promotion/demotion delays:
@@ -172,15 +126,7 @@ Include these distinctions in `data_quality` and `reasoning`.
 ### Downstream Compliance
 Automations and consumers check `data_quality` or `active_tier` before critical actions.
 
-**Pattern A** (by data_quality):
-```yaml
-condition: template
-value_template: >
-  {{ state_attr('sensor.my_directive', 'data_quality') in ['fully_operational', 'degraded_stale_primary', 'degraded_using_proxy_witness']
-     or is_state('input_boolean.manual_override', 'on') }}
-```
-
-**Pattern B** (by active_tier, cleaner):
+By `active_tier`:
 ```yaml
 condition: template
 value_template: >

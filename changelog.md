@@ -1,4 +1,17 @@
 ## Changelog
+## 2.8.0 - 20261224
+- Added `guides/adversarial_review.md`: optional independent review for important or wide-ranging work, started only with the owner's agreement. Blind findings, one written reply, one rebuttal for disputed findings, then consensus or an owner decision. Routed from `workflows/development.md` and `workflows/refactor.md`.
+- `guides/integration_watchdog.md`: the skeleton checked its `last_triggered` cooldown inside the actions, where it is already the current run, so the failure path never reloaded. Error text and cooldown are now checked in `conditions:`, with the message list joined into plain text before matching. Reloads use `data: entry_id:`, because reload by `target:` stops working in HA 2027.4.
+- `patterns/once_per_day_alert_gating.md`: the full example never sent its first alert; the decision is now one template. An unavailable sensor no longer resets the alert.
+- Fixed clamps written as `| max(0) | min(100)`, which always error; they now use `clamp()` (`patterns/numeric_safety.md`, `scaffolds/script.yaml`, two samples). Light brightness is read from the attribute, not the state, and the `as_datetime()` example no longer compares naive and aware datetimes; list building shows the `namespace()` form needed inside loops (`snippets/jinja_patterns.md`).
+- Staleness uses `last_reported`, since `last_updated` does not move while a value stays the same; `.last_reported` joins the allowed state-object fields. `patterns/integration_degradation.md`: a proxy witness must be `on`, not merely available, and a missing battery level is no longer reported as 0.
+- `guides/cloud_api_actuation.md`: removed the rule to accept `unavailable`/`unknown` in branch conditions, which caused false failure notices during outages; recovery checks for a manual override first.
+- Samples: `script.turn_on` fields nested under `variables:`; in presence lighting, switching the light off counts as an override (changes within 15 s of an automatic apply are not detected), dark hours start at 22:00, and the night hold is 45 s; the degradation automation matches its companion sensor.
+- `patterns/restart_resilience.md`: HVAC moved from the critical to the non-critical restart window (45–75 s).
+- `spec/appdaemon.md`: `initialize()` reruns on saves and HA reconnects, so read state and overrides before commanding; restart AppDaemon after adding a top-level key to an app's YAML.
+- `workflows/development.md` routes to the notification, once-per-day alert, cloud actuation, and watchdog files, and names the household questions to ask. `spec/notifications.md`: ask the owner about recipients, night-time, Do Not Disturb, and repeats for High and Urgent alerts.
+- `guides/review_and_checklist.md`: added the verdict "Ready to deploy, owner test pending"; removed the duplicate summary table.
+- Narrowed rules that conflicted: the single-probe rule covers validation before deployment, not diagnosis; `spec/yaml_style.md` applies in full to new artifacts and by section to edits; deadline owners are named by alias; `spec/runtime.md` requires `description:` rather than comments and gates only work that must run after a restart. Removed repeated text from `SKILL.md`, `cookbooks/dtt_techniques.md`, and four pattern files.
 ## 2.7.0 - 20261211
 - `snippets/jinja_patterns.md`: added JSON Decoding; `from_json` only on strings, `is string` guard otherwise.
 - `patterns/numeric_safety.md`, `samples/presence_driven_lighting_automation.yaml`: fixed `from_json` on native values; `patterns/integration_degradation.md` links the reason.

@@ -80,18 +80,7 @@ Rules:
 
 ## Canonical Semantics
 
-Use repeated literal sentinel parsing in comparisons and fallback defaults. Do not depend on cross-variable datetime serialization.
-
-```jinja
-{% set last_sent = as_datetime(
-  states('input_datetime.violation_alert_last_sent'),
-  as_datetime('2999-01-01 00:00:00')
-) %}
-{% set active = last_sent != as_datetime('2999-01-01 00:00:00') %}
-{% set last_sent_day = as_timestamp(last_sent) | timestamp_custom('%Y-%m-%d', true) %}
-{% set today_day = as_timestamp(now()) | timestamp_custom('%Y-%m-%d', true) %}
-{% set is_new_day = active and last_sent_day < today_day %}
-```
+Compute this in one template; a datetime passed between variables becomes text.
 
 Interpretation:
 - unsent = sentinel
@@ -165,7 +154,7 @@ description: >
   Monitors violation state. Sends alert at most once per calendar day, with
   automatic re-alert if the violation resolves and recurs the same day.
 
-  Owner: automation.violation_alert_monitor
+  Owner: Violation Monitoring – Alert Once Per Day
   Overdue Policy: execute immediately if overdue
 
 triggers:
@@ -187,22 +176,14 @@ actions:
       violation_state: >
         {{ state_attr('sensor.violation_status', 'violation_flag') }}
 
-      last_sent: >
-        {{ as_datetime(
+      should_alert: >
+        {% set last_sent = as_datetime(
           states('input_datetime.violation_alert_last_sent'),
           as_datetime('2999-01-01 00:00:00')
-        ) }}
-
-      active: >
-        {{ last_sent != as_datetime('2999-01-01 00:00:00') }}
-
-      last_sent_day: >
-        {{ as_timestamp(last_sent) | timestamp_custom('%Y-%m-%d', true) }}
-
-      today_day: >
-        {{ as_timestamp(now()) | timestamp_custom('%Y-%m-%d', true) }}
-
-      should_alert: >
+        ) %}
+        {% set active = last_sent != as_datetime('2999-01-01 00:00:00') %}
+        {% set last_sent_day = as_timestamp(last_sent) | timestamp_custom('%Y-%m-%d', true) %}
+        {% set today_day = as_timestamp(now()) | timestamp_custom('%Y-%m-%d', true) %}
         {{ (not active) or (last_sent_day < today_day) }}
 
   - alias: Send alert if violation active and eligible
@@ -225,7 +206,7 @@ actions:
     if:
       - condition: template
         value_template: >
-          {{ violation_state != 'active' }}
+          {{ has_value('sensor.violation_status') and violation_state != 'active' }}
     then:
       - action: input_datetime.set_datetime
         target:

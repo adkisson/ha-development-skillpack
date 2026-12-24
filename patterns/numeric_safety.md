@@ -8,7 +8,7 @@ Separate concerns: reading (raw), coercion (typed), logic (comparisons).
 
 **✅ Good:**
 ```jinja
-{% set brightness_raw = states('light.kitchen') %}
+{% set brightness_raw = state_attr('light.kitchen', 'brightness') %}
 {% set brightness = brightness_raw | float(0) %}
 {% set tolerance = 3 %}
 {% set matches = (brightness - 80) | abs <= tolerance %}
@@ -16,7 +16,7 @@ Separate concerns: reading (raw), coercion (typed), logic (comparisons).
 
 **❌ Bad:**
 ```jinja
-{% set matches = states('light.kitchen') | float(0) == 80 %}
+{% set matches = state_attr('light.kitchen', 'brightness') | float(0) == 80 %}
 {# Recomputes; harder to debug #}
 ```
 
@@ -37,15 +37,15 @@ Exact equality fails due to sensor noise, float precision, rounding.
 ## Common Pitfalls
 
 ```jinja
-{% set brightness = states('light.kitchen') | float %}  {# ❌ None if unavailable #}
-{% set brightness = states('light.kitchen') | float(0) %} {# ✅ Safe default #}
+{% set brightness = state_attr('light.kitchen', 'brightness') | float %}  {# ❌ Errors when the light is off #}
+{% set brightness = state_attr('light.kitchen', 'brightness') | float(0) %} {# ✅ Safe default #}
 
 {% set a = "80" %}
 {{ a < "100" }}  {# ❌ False (alphabetic) #}
 {{ a | float < 100 | float }}  {# ✅ True (numeric) #}
 
 {% set pct = 150 | int(0) %}  {# ❌ 150% invalid #}
-{% set pct = 150 | int(0) | max(0) | min(100) %}  {# ✅ Clamped #}
+{% set pct = clamp(150 | int(0), 0, 100) %}  {# ✅ Clamped #}
 
 {% set zones = state_attr('sensor.x', 'zones') | from_json(default=[]) %}  {# ❌ [] when the attribute is already a list #}
 {% set z = state_attr('sensor.x', 'zones') %}

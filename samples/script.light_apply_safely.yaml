@@ -5,6 +5,8 @@ description: >
 
   **CHANGELOG:**
 
+  - 20261224-1116: Fixed the brightness clamp, which always errored.
+
   - 20260102-1200: Added explicit input normalization, clamped brightness handling, unavailable-state guards, and GUI-safe structure.
 
   - 20251022-1600: Initial release. Aligned with Lighting ON/ADJUST paths.
@@ -30,8 +32,8 @@ sequence:
         {% else %}
           {{ target | default('', true) }}
         {% endif %}
-      want_pct: "{{ (brightness_pct | default(100) | int(100)) | max(0) | min(100) }}"
-      want_bri: "{{ ((want_pct * 255 / 100) | round(0) | int(0)) | max(0) | min(255) }}"
+      want_pct: "{{ clamp(brightness_pct | default(100) | float(100), 0, 100) | int(0) }}"
+      want_bri: "{{ (want_pct * 255 / 100) | round(0) | int(0) }}"
       cur_state: "{{ states(eid) }}"
       cur_bri_attr: "{{ state_attr(eid, 'brightness') }}"
       cur_bri: "{{ cur_bri_attr | int(0) }}"

@@ -29,28 +29,9 @@ Every cloud-backed actuation automation **must** include a trigger that fires wh
 
 Adjust `to:` to match the valid states of the entity domain (`climate` recovers to `heat` / `cool` / `off`, not `on` / `off`).
 
-### 2. Branch Gate Must Include Unavailable and Unknown
+Where a person can also switch the device, check for an override first (`spec/safety.md`), so recovery does not undo it.
 
-The condition guarding each actuation branch must include `unavailable` and `unknown` alongside the opposite binary state. Without them, the branch silently skips when the entity returns from unavailable:
-
-```yaml
-# ✅ Correct — fires on recovery from unavailable/unknown
-- condition: state
-  entity_id: switch.your_cloud_entity
-  state:
-    - "off"
-    - unavailable
-    - unknown
-
-# ❌ Wrong — silently skips when entity recovers from unavailable
-- condition: state
-  entity_id: switch.your_cloud_entity
-  state: "off"
-```
-
-This applies to every branch reachable via the `entity_recovered` trigger.
-
-### 3. continue_on_error on Every Service Call
+### 2. continue_on_error on Every Service Call
 
 All service calls to cloud-backed entities must use `continue_on_error: true`. Without it, a transient API failure aborts the entire action sequence — including the confirmation wait and retry that follow:
 
@@ -62,7 +43,7 @@ All service calls to cloud-backed entities must use `continue_on_error: true`. W
   data: {}
 ```
 
-### 4. Confirm → Retry → Notify
+### 3. Confirm → Retry → Notify
 
 After every service call, wait for confirmation, retry once on failure, and notify if still unconfirmed. Never assume the call worked:
 
@@ -110,7 +91,7 @@ After every service call, wait for confirmation, retry once on failure, and noti
 
 Default timeouts: **1 minute** for initial confirmation, **10 seconds** for retry. Adjust to the device's known response characteristics.
 
-### 5. Stable Notification IDs with Auto-Dismiss
+### 4. Stable Notification IDs with Auto-Dismiss
 
 Use a fixed `notification_id` per failure type so repeated failures overwrite rather than stack. Dismiss on recovery so notifications reflect actual system state — never leave a stale failure notification up after the system has self-corrected:
 
@@ -122,7 +103,7 @@ Use a fixed `notification_id` per failure type so repeated failures overwrite ra
 
 Auto-dismiss fires on the same path that clears the failure condition: expected state confirmed, HA restart, or entity returning from unavailable in the confirmed state.
 
-### 6. Sustained Unavailability: Notify and Hold
+### 5. Sustained Unavailability: Notify and Hold
 
 Notify once when the entity has been unavailable long enough to matter, then leave it in its last known state. Do not attempt repeated corrective actuation — the recovery trigger handles re-execution when the entity comes back:
 
@@ -195,7 +176,6 @@ Missing any one of these leaves a gap in coverage:
 
 - [ ] Recovery trigger present (`from: [unavailable, unknown]`, valid `to:` states for the domain)
 - [ ] Recovery trigger ID included in every actuation branch's trigger ID gate
-- [ ] Branch condition state list includes `unavailable` and `unknown` alongside the opposite binary state
 - [ ] All service calls have `continue_on_error: true`
 - [ ] Confirmation `wait_template` after every service call with `continue_on_timeout: true`
 - [ ] Single retry on failed confirmation
@@ -210,5 +190,5 @@ Missing any one of these leaves a gap in coverage:
 - `/guides/integration_watchdog.md` — Integration-level recovery via config entry reload; complements this guide when the integration itself needs recycling, not just the command retried
 - `/patterns/integration_degradation.md` — Sensor-side degradation, staleness, and source tiering for cloud-backed template sensors
 - `/patterns/restart_resilience.md` — Startup delay and stagger patterns
-- `/spec/notifications.md` — Notification ID conventions and auto-dismiss discipline
+- `/spec/notifications.md` — Severity channels
 - `/guides/system_impact_class.md` — Impact classification; Class A/B systems warrant stricter confirmation thresholds

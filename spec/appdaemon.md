@@ -2,6 +2,11 @@
 
 Applies only when AppDaemon is installed and the task authors or reviews an AppDaemon app. Sessions without AppDaemon skip this file.
 
+## Reloads and restarts
+
+- `initialize()` reruns when the app or its settings are saved and when HA reconnects; read current state and overrides before sending any command.
+- After adding a top-level key to an app's YAML, restart AppDaemon. Its reload can raise `KeyError` on the new key and leave the app running new code with the old arguments.
+
 ## Publishing state with `set_state`
 
 - Call `set_state(entity_id, state=..., attributes=..., replace=True)` when the app owns the entity's full attribute set. Without `replace=True`, AppDaemon merges the new attributes into whatever the entity already holds, so stale and unintended attributes accumulate, and each call can write a new recorder row even when nothing meaningful changed.

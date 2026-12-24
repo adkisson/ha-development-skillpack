@@ -160,8 +160,6 @@ If discovery does not surface a match, stop and request the
 validated entity name — do not guess, infer, or normalize spelling
 by assumption.
 
-See `cookbooks/dtt_techniques.md` for entity name validation patterns.
-
 ### Step 4 — Refactor and Re-validate
 
 After logic is confirmed correct:

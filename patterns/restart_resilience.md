@@ -2,8 +2,8 @@
 
 | Type | Trigger `for:` window | Purpose |
 |------|----------------------|----------|
-| **Critical** | `<10s` fixed | Safety/security/HVAC |
-| **Non-critical** | `45–75s` randomized | Reconciliation tasks |
+| **Critical** | `<10s` fixed | Safety/security |
+| **Non-critical** | `45–75s` randomized | HVAC, reconciliation tasks |
 | **Diagnostic** | `>90s` fixed or skipped | Optional, no actuation |
 
 ## Guidelines

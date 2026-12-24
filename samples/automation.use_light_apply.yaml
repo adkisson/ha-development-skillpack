@@ -5,6 +5,8 @@ description: >
 
   **CHANGELOG:**
 
+  - 20261224-1116: Script fields nested under `variables:`.
+
   - 20260607-1200: Replaced invalid elif chain with nested if/then/else; manual override and motion branches are not mutually exclusive.
 
   - 20260102-1430: Canonicalized example.
@@ -46,8 +48,9 @@ actions:
             target:
               entity_id: script.light_apply_safely
             data:
-              target: light.example_light_group
-              brightness_pct: 60
+              variables:
+                target: light.example_light_group
+                brightness_pct: 60
         else:
           - alias: "Not actionable – stop"
             stop: "Not actionable"

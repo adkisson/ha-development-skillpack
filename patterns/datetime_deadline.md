@@ -286,12 +286,12 @@ Each deadline helper MUST have exactly one writer of record.
 
 ### Requirements
 
-* Owner MUST be named in `description:`
+* Owner MUST be named in `description:` by its alias
 
 Example:
 
 ```yaml
-Owner: automation.pool_pump_override
+Owner: Pool Pump Override
 ```
 
 * Only the owner may write the helper directly

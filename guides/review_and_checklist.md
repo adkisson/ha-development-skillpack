@@ -11,30 +11,6 @@ artifact is not yet ready to run.
 
 **Before starting**: surgical edits over rewrites — minimum diff footprint; rewrites require explicit approval.
 
-| Step | Gate | Hard gate? |
-|------|------|------------|
-| 0 | **Security** — scan for secrets/identifying material | ✅ Yes |
-| — | **Pre-deployment validation triage** — scan for risk triggers requiring specific validation before deployment approval | |
-| 1 | **Impact classification** — Class A–D; determines rigor for all steps below | ✅ Yes for A/B without risk assessment |
-| 2 | **KISS** — simplest viable solution; alternatives considered only where there's genuine ambiguity or a meaningful tradeoff | |
-| 3 | **Syntax & structure** — GUI-friendly YAML, plural keys, alias/note/description placement, comments policy | |
-| 4 | **DTT validation** — all Jinja and entity references proven before **deployment approval** | ✅ Yes for deployment |
-| 5 | **Traces** — orchestration/timing verified via Automation Traces where needed | |
-| 6 | **Live test** — happy-path trigger exercised | |
-| 7 | **Intent alignment** — implementation matches stated intent; conditions ordered correctly; network traffic minimized | |
-| 8 | **Wait/timeout** — wait type matches intent (`wait_template` for a condition that may already hold, `wait_for_trigger` for a change); exclusion lists guard empty string | |
-| 9 | **Restart & recovery** — correct `for:` windows; no action delays for staggering | |
-| 10 | **Idempotency & chatter** — device call guards; batching; rate-limiting | |
-| 11 | **Overrides & safety** — applicable manual/guest/safety precedence confirmed | |
-| 12 | **Backward-Incompatible review** — breaking changes for the integrations/services/schema the artifact uses (last 12 months) reviewed per `spec/runtime.md`; confirm `BC review: done` or `BC review: N/A` | ✅ Yes if applicable and unconfirmed |
-| 13 | **Changelog** — entry added in correct format and location | |
-| 14 | **Exceptions** — any deviations documented inline | |
-| 15 | **Blueprint validation** — if applicable | |
-| 16 | **HAF/UX** — reviewed wherever behavior is perceptible to, relied upon by, or controlled by a person; annoyance risk mitigated | ✅ Yes if unmitigated/undocumented |
-| 17 | **Self-critique & score** — weighted score + hard gates determine production-readiness; verdict assigned | |
-
-**Production-ready threshold**: all applicable hard gates pass, **and** weighted score is **≥90%** (see Production Readiness below). Anything below requires fixes or explicit deferral with documented rationale.
-
 Use section **A)** for the full flow, **A1)** for hard gates, **C)** for copy-paste checklists.
 
 ## Blocking Gate — Secret & Identifying Material
@@ -221,6 +197,8 @@ Verdict follows from hard-gate status and weighted score — not a separate
 holistic call:
 
 - **Production-ready** — all hard gates pass and score ≥90%.
+- **Ready to deploy, owner test pending** — everything passes except a trace
+  or live test that needs deployment. Name the test.
 - **Low-risk w/ notes** — all hard gates pass, score 75–89%, residual
   weaknesses documented.
 - **Needs revision** — all hard gates pass but score <75%, or a hard gate
@@ -242,10 +220,10 @@ holistic call:
 - [ ] Restart gates confirmed on triggers (`timer.ha_startup_delay` w/ appropriate `for:`); no action delays present
 - [ ] State trigger `to:`/`from:` and event trigger `event_type:` confirmed as **literal string matches only** — never Jinja; `for:` confirmed accepts Jinja where used; `trigger: template` + `value_template:` used for evaluated expressions
 - [ ] Jinja safety confirmed: safe defaults present (`| float(0)`, `| int(0)`)
-- [ ] Python method use reviewed: no methods on HA-returned or JSON-derived objects; `.get()` / `.items()` allowed only on known literal dicts per `snippets/jinja_patterns.md`; `.total_seconds()` avoided except for guarded `.last_changed` / `.last_updated` staleness/age semantics
-- [ ] No direct state-object access confirmed except `.last_updated` / `.last_changed` for staleness/age; guarded and used only for time semantics
+- [ ] Python method use reviewed: no methods on HA-returned or JSON-derived objects; `.get()` / `.items()` allowed only on known literal dicts per `snippets/jinja_patterns.md`; `.total_seconds()` avoided except for guarded `.last_reported` / `.last_changed` / `.last_updated` staleness/age semantics
+- [ ] No direct state-object access confirmed except `.last_reported` / `.last_updated` / `.last_changed` for staleness/age; guarded and used only for time semantics
 - [ ] String normalization confirmed: `| lower | trim`
-- [ ] Time math confirmed: `as_timestamp()` preferred for timestamp math; `.total_seconds()` used only for guarded `.last_changed` / `.last_updated` staleness/age semantics where explicitly allowed
+- [ ] Time math confirmed: `as_timestamp()` preferred for timestamp math; `.total_seconds()` used only for guarded `.last_reported` / `.last_changed` / `.last_updated` staleness/age semantics where explicitly allowed
 - [ ] Deferred-intent datetime helpers confirmed canonical pattern (full datetime, sentinel `2999-01-01 00:00:00`, no null/blank, literal sentinel comparison)
   - Does NOT apply to non-deferred timestamps (e.g., chatter-control like "last applied", "last run")
 - [ ] Type safety confirmed: raw/typed variables separated; comparisons use typed with tolerance
@@ -269,7 +247,6 @@ holistic call:
   - Note: trigger id uniqueness is required when triggers route to different evaluation paths. Multiple triggers may share an id when they intentionally collapse to a single identical evaluation sequence.
 - [ ] Randomized vs fixed `for:` per criticality on HA restart
 - [ ] Variables computed once at the narrowest appropriate scope; branches small & ordered cheap→expensive
-- [ ] **Eligibility placement reviewed:** repeated eligibility facts share resolution where their inputs and intended answers match; enforcement is shared only where rejection consequences also match; placement-dependent behavior changes are documented and explicitly approved
 - [ ] Deferred-intent datetime helpers (deadline-style `input_datetime`) declare owner and overdue policy in `description:` and implement explicit consume behavior (clear or re-arm)
 - [ ] No device calls inside loops without guards
 - [ ] Z-Wave JS gestures matched on `device_id`, `property_key`, and `value` — never `label` (`spec/zwave_js.md`)

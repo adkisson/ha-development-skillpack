@@ -5,9 +5,9 @@ description: >
 ---
 # SKILL.md
 
-**Version:** 2.7.0
+**Version:** 2.8.0
 **Maintainers:** Rob
-**Date:** 20261211
+**Date:** 20261224
 
 # Home Assistant Development Skillpack
 
@@ -123,8 +123,6 @@ to be the same.
   validation just because a change sounds simple when its behavior or
   cause is actually uncertain.
 
-Workflow determines what kind of problem is unresolved. Architect
-determines how to approach resolving it. Dev resolves it against reality.
 See `guides/architect_dev_roles.md` for calibration examples. When Dev
 runs in a separate session or model, the Architect hands off with
 `scaffolds/architect_handoff.md`.
