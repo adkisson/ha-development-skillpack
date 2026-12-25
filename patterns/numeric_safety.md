@@ -54,7 +54,7 @@ Exact equality fails due to sensor noise, float precision, rounding.
 
 ## Checklist
 - [ ] Raw/typed variables separated?
-- [ ] Safe defaults on numeric reads (`| float(0)`, `| int(0)`)?
+- [ ] Safe defaults on numeric reads: `| float(0)` / `| int(0)` only where 0 cannot be mistaken for a real reading; otherwise `float(none)` / `int(none)` and a branch on `is none`?
 - [ ] Tolerance defined and justified?
 - [ ] Clamping applied to bounded values?
 - [ ] JSON decoded only when it is a string, with fallback?

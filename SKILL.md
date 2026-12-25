@@ -5,7 +5,7 @@ description: >
 ---
 # SKILL.md
 
-**Version:** 2.8.0
+**Version:** 2.9.0
 **Maintainers:** Rob
 **Date:** 20261224
 

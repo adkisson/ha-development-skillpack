@@ -16,6 +16,21 @@ exported or snapshot configuration skip this file.
 - Prefer proposing the change for the owner to apply. When applying it
   directly, show the exact diff first, keep the prior version recoverable,
   and prefer a reload over a restart.
+- Reload only the domain that changed. Saving or reloading a changed
+  automation or script stops its running actions; unchanged ones keep
+  running. Say so first if a run may be in progress.
+
+## Before anything irreversible
+
+- Before any deletion, name the way back or say there is none. Before
+  removing an integration, upgrading Core or the OS, or deleting in bulk,
+  also offer a backup and wait for the answer.
+- An `unavailable` entity with `restored: true` is not proof of a leftover.
+  Look up `config_entry_id('sensor.x')`; if it is not none, read
+  `config_entry_attr(<that id>, 'state')`. Any state other than `loaded`
+  means the integration is failing, disabled, or still starting: keep the
+  entity and deal with the integration. With `loaded`, still check that the
+  device is not just offline.
 
 ## Never test by actuating
 

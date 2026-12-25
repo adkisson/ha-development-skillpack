@@ -17,6 +17,13 @@ with "don't build this."
   constraints are actually clear — meet a one-sentence idea or a fully
   worked-out one where it is. Don't proceed to disposition on an
   unconfirmed understanding of the ask.
+- Read the existing system and what the owner supplied before asking
+  anything. Ask only when the answer would change what gets built and nothing
+  already answers it; otherwise state the choice as a proposal the owner can
+  correct.
+- Settle why the owner wants it before proposing how to build it. When the
+  request makes the reason plain, state your reading for them to correct.
+  When it does not, ask that first, as an open question.
 - When the owner doesn't know a material aspect of the expected outcome,
   probe with concrete, feasible possibilities rather than dropping the
   question — an unexamined "I haven't thought about that" hides real

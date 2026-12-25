@@ -23,8 +23,9 @@ expresses the requirement clearly and correctly:**
    `climate.is_target_temperature`, `schedule.block_started`,
    `timer.remaining_time_reached`, `update.became_available`,
    `vacuum.returned_to_dock`). Introduced experimentally in HA 2025.12,
-   default since 2026.7. Not the same thing as `sun`/`zone`/`device` below
-   — this is a specific, still-growing, per-domain/integration system.
+   default since 2026.7. Not the same thing as the older `sun`, `zone`, and
+   `device` forms below — this is a specific, still-growing,
+   per-domain/integration system.
    Check `home-assistant.io/triggers/<domain>.<event>/` (and the
    `/conditions/` equivalent) for whether one exists for the domain in
    question before assuming there is or isn't one — don't invent a name by
@@ -35,7 +36,8 @@ expresses the requirement clearly and correctly:**
    `options: behavior:` and `options: for:` below).
 2. **Other semantically specific native construct** — a construct designed
    for exactly this kind of check that predates the purpose-specific system
-   (sun position, zone presence, a device's own defined capability/event).
+   (a device's own defined capability/event, or the older `sun` and `zone`
+   forms where no newer one fits).
    Prefer it over the generic rung below when it directly represents the
    intended behavior — it's the most legible to the next reader and often
    has domain behavior (sunrise/sunset math, zone geometry) built in
@@ -64,10 +66,23 @@ trigger/condition exists for a domain without checking current docs.
   Multi-target firing behavior (`each` / `first` / `all`) and a `for:`
   duration are configured under `options:`, not hand-rolled with a
   separate debounce condition.
-- Sun-relative or device-native event, no purpose-specific trigger exists →
-  other semantically specific: `trigger: sun` for sunrise/sunset-relative
-  firing; `trigger: device` for a device's own defined event (e.g. Z-Wave
-  Central Scene — see `spec/zwave_js.md`).
+- Sun-relative → `trigger: sun.sunset`, `sun.sunrise`, `sun.dusk`, and others
+  (HA 2026.7), with an optional `offset:` under `options:`.
+- Calendar event → `calendar.event_started` or `calendar.event_ended`, with
+  the same `offset:` option.
+- For both, a negative offset fires before the event and a positive one
+  after. Before HA 2026.11 a positive offset without `offset_type` fired
+  before, so flip the sign in older YAML.
+- Device-native event, no purpose-specific trigger exists → `trigger: device`
+  for a device's own defined event (e.g. Z-Wave Central Scene — see
+  `spec/zwave_js.md`).
+- Button or remote with an `event.*` entity → check its `event_types`
+  attribute first; an unsupported type never fires (HA 2026.12):
+  - `button.pressed`: `single_press`, `press_end`, or `press_start`;
+    `multi_press` for two or more presses.
+  - `button.held`: `long_press_start` or `long_press_end`;
+    `button.hold_ended` needs both.
+  - Anything else: `event.received` with the listed types.
 - Entity state change (generic) → `trigger: state` (with `to:`/`from:` as
   literal matches, `for:` for debounce).
 - Value crosses a threshold (generic) → `trigger: numeric_state`
@@ -91,13 +106,13 @@ trigger/condition exists for a domain without checking current docs.
   target:
     entity_id: binary_sensor.front_door_sensor_battery_low
   ```
-- Sun-relative gate, no purpose-specific condition exists → other
-  semantically specific: `condition: sun` (with `before:`/`after:`
-  offsets), not manual sunrise/sunset arithmetic and not a generic
-  `numeric_state` on a sun sensor.
-- Presence-in-area gate, no purpose-specific condition exists → other
-  semantically specific: `condition: zone`, not manual lat/long or
-  `area_id` comparison logic.
+- Sun-relative gate → `condition: sun.is_up` or `sun.is_set`, or
+  `sun.elevation` for "around sunrise or sunset" (HA 2026.7). Use the older
+  `condition: sun` only when a fixed time offset is required. Not manual
+  sunrise/sunset arithmetic and not a generic `numeric_state` on a sun
+  sensor.
+- Presence-in-zone gate → `condition: zone.in_zone` or `zone.not_in_zone`
+  (HA 2026.6), not manual lat/long or `area_id` comparison logic.
 - Numeric comparison (generic, no closer fit above) → `condition:
   numeric_state` (`above:`/`below:`), not
   `{{ states('sensor.x') | float > 25 }}`.

@@ -92,8 +92,10 @@ Bad:
 **Exception**: a time trigger scheduled from an `input_datetime` entity is the correct and preferred trigger for deferred-intent deadline patterns. This is not polling — it fires once at the scheduled time and is the intended mechanism for restart-resilient scheduling. See `/patterns/datetime_deadline.md`.
 
 **Debounce & windows**:
-- Use `for:` windows on triggers rather than delays in actions.
+- Use `for:` windows on triggers rather than delays in actions. A delay followed by a re-check also passes when the state left and came back.
+- `for:` on a `state` condition is rejected together with `attribute:` or an `input_*` entity as the state (from HA 2026.10). Put the duration on a trigger, or on a template binary sensor with `delay_on`. With a list of states, moving between listed states restarts the time.
 - For boolean entities, specify `to:`/`from:` when only one transition is intended. Omit them intentionally when both transitions must trigger recomputation (e.g. a template sensor that needs to react to a boolean helper turning either on or off) — document why inline when it isn't obvious from context.
+- `from: "on"` with `to: "off"` misses on → `unavailable` → off. When a missed change matters more than an extra run, use `to:` alone and a condition that the action is still needed, because `to:` alone also fires when the entity recovers.
 - Restart staggering on `timer.ha_startup_delay → idle`: critical **<10s fixed**; non-critical **45–75s randomized**.
 - Startup triggers only when post-restart actions are needed (state recovery, guard initialization). Avoid for passive/event-driven automations.
 

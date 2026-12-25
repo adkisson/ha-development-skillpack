@@ -1,4 +1,12 @@
 ## Changelog
+## 2.9.0 - 20261224
+- `spec/yaml_style.md`: limits of `for:` on `state` conditions, the missed change with `from:` plus `to:`, and why a delay with a re-check is unsafe.
+- `spec/performance.md`: long waits stay out of queued automations.
+- `snippets/jinja_patterns.md`, `patterns/numeric_safety.md`, `guides/review_and_checklist.md`: 0 as a fallback only where it is not a real value; lists of states converted before comparing; `in states` is always False.
+- `spec/live_access.md`: what a reload stops; way back named before any deletion, and a backup offered before integration removals, upgrades, and bulk deletions; config entry state checked before deleting a restored entity.
+- `spec/entity_references.md`: no matching on `friendly_name`; no search hits is not proof of non-use; event entities before `zha_event`.
+- `guides/construct_selection.md`: corrected the claim that no purpose-specific sun trigger exists; added offset direction, sun and zone conditions, and button triggers.
+- `workflows/ideation.md`, `guides/dtt_first_validation.md`: read before asking and settle the reason first; expected values by hand, realistic mocks, other users checked.
 ## 2.8.0 - 20261224
 - Added `guides/adversarial_review.md`: optional independent review for important or wide-ranging work, started only with the owner's agreement. Blind findings, one written reply, one rebuttal for disputed findings, then consensus or an owner decision. Routed from `workflows/development.md` and `workflows/refactor.md`.
 - `guides/integration_watchdog.md`: the skeleton checked its `last_triggered` cooldown inside the actions, where it is already the current run, so the failure path never reloaded. Error text and cooldown are now checked in `conditions:`, with the message list joined into plain text before matching. Reloads use `data: entry_id:`, because reload by `target:` stops working in HA 2027.4.

@@ -68,6 +68,7 @@ below).
 
 ``` jinja
 {% if states('sensor.foo') != 'unknown' %}
+{% if 'sensor.foo' in states %}  {# always False; for existence use states['sensor.foo'] is not none #}
 ```
 
 ------------------------------------------------------------------------
@@ -533,6 +534,12 @@ tolerance_ok: "{{ (brightness - desired_brightness) | abs <= 5 }}"
 
 ``` jinja
 tolerance_ok: "{{ states('light.kitchen') | float(0) - state_attr(...) | float(0) <= 5 }}"
+```
+
+**Lists of states:** states are text, so `selectattr('state', 'lt', …)`, `max`, and `sort` order them alphabetically (`'100' < '20'`). Keep the numeric ones and convert first.
+
+``` jinja
+{{ expand('group.batteries') | map(attribute='state') | select('is_number') | map('float') | select('lt', 20) | list }}
 ```
 
 **Checklist item:** "Are numeric comparisons using typed variables, not

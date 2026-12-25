@@ -1,7 +1,7 @@
 # DTT-First Validation
 
 **Source:** Adapted from Superpowers `test-driven-development` skill
-(obra/superpowers, MIT License, Jesse Vincent / Prime Radiant, v5.0.7)
+(obra/superpowers, MIT License, Jesse Vincent / Prime Radiant, v5.0.7 and v7.1.0)
 
 ## Purpose
 
@@ -83,6 +83,9 @@ defaults, or by using mock variables within the expression (e.g.,
 temporary `{% set %}` values substituting for live entity states)
 to simulate those states.
 
+A mock must match the real entity: state as text, every attribute the
+template reads in its real type, and the `unavailable` and `unknown` forms.
+
 See `cookbooks/dtt_techniques.md` for combined expression patterns
 and degraded-state mock examples.
 
@@ -90,7 +93,9 @@ and degraded-state mock examples.
 failing for at least one plausible incorrect implementation. Do not treat a
 test as sufficient merely because expected text, an entity ID, or a
 configuration fragment appears in the rendered output — that shows the
-template rendered, not that its logic is correct.
+template rendered, not that its logic is correct. Work out each
+expected value by hand from the requirement, never by copying what the
+template returned.
 
 For logic with branching, thresholds, precedence, fallback behavior, or
 overrides: test the expected path **and** at least one materially
@@ -198,6 +203,8 @@ Before any logic-bearing artifact is considered ready for deployment:
       see `snippets/jinja_patterns.md` for reference (safe defaults,
       type coercion, text normalization, structured input handling,
       and others)
+- [ ] Other users of the changed entity or helper checked; faults that were
+      already there reported as such
 - [ ] Refactor complete — logic simplified, output still correct
 
 ## Common Rationalization Failures

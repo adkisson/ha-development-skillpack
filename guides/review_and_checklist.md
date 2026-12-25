@@ -219,7 +219,7 @@ holistic call:
 - [ ] **Eligibility placement reviewed:** repeated eligibility facts share resolution where their inputs and intended answers match; enforcement is shared only where rejection consequences also match; placement-dependent behavior changes are documented and explicitly approved
 - [ ] Restart gates confirmed on triggers (`timer.ha_startup_delay` w/ appropriate `for:`); no action delays present
 - [ ] State trigger `to:`/`from:` and event trigger `event_type:` confirmed as **literal string matches only** — never Jinja; `for:` confirmed accepts Jinja where used; `trigger: template` + `value_template:` used for evaluated expressions
-- [ ] Jinja safety confirmed: safe defaults present (`| float(0)`, `| int(0)`)
+- [ ] Jinja safety confirmed: safe defaults present; `| float(0)` / `| int(0)` not used where 0 is a real value that drives an action (battery level, people count)
 - [ ] Python method use reviewed: no methods on HA-returned or JSON-derived objects; `.get()` / `.items()` allowed only on known literal dicts per `snippets/jinja_patterns.md`; `.total_seconds()` avoided except for guarded `.last_reported` / `.last_changed` / `.last_updated` staleness/age semantics
 - [ ] No direct state-object access confirmed except `.last_reported` / `.last_updated` / `.last_changed` for staleness/age; guarded and used only for time semantics
 - [ ] String normalization confirmed: `| lower | trim`
